@@ -1,3 +1,5 @@
+from extension.correction import (apply_correction_decision, credit_state,
+                                  initialize_correction_store, read_correction_decision)
 from extension.receipts import initialize_extra_receipt_store
 from extension.requests import initialize_extra_request_store, load_extra_request, prepare_extra
 from extension.start import (apply_credit_decision, initialize_start_store, lookup_extra,
@@ -18,6 +20,7 @@ def initialize_timer_store(conn):
     initialize_extra_request_store(conn)
     initialize_extra_receipt_store(conn)
     initialize_start_store(conn)
+    initialize_correction_store(conn)
     initialize_review_store(conn)
 
 
@@ -39,6 +42,8 @@ class TimerHttpHandler(JsonHandler):
             return apply_floor_event(conn, data.get('round_id'), data.get('action'), data.get('second'))
         if path == '/internal/credit':
             return apply_credit_decision(conn, data)
+        if path == '/internal/correction':
+            return apply_correction_decision(conn, data)
         if path == '/extra':
             round_id = identifier(data.get('round_id'))
             request_id = identifier(data.get('request_id'))
@@ -69,6 +74,13 @@ class TimerHttpHandler(JsonHandler):
             if decision is None:
                 raise ApiError(404, 'credit_decision_not_found')
             return decision
+        if path == '/internal/correction':
+            decision = read_correction_decision(conn, identifier(data.get('request_id')))
+            if decision is None:
+                raise ApiError(404, 'correction_decision_not_found')
+            return decision
+        if path == '/internal/credit_state':
+            return credit_state(conn, identifier(data.get('round_id')))
         if path == '/extra_lookup':
             return lookup_extra(conn, identifier(data.get('round_id')), identifier(data.get('request_id')))
         if path == '/review_lookup':

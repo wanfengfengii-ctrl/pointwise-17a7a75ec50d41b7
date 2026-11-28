@@ -83,6 +83,30 @@ def play_sample(timer, ruling, sample):
     return published['excerpt'], started['receipt']
 
 
+def correction_demo():
+    """Two-seat change, a lost-reply lookup and the closing receipts."""
+    import correction_scenario
+
+    report = correction_scenario.demo()
+    applied = report['two_seat']
+    resumed = report['lost_reply']
+    close = report['close']
+    emit_case('V9', {'correction': 'fix-demo', 'held_seconds': 3},
+              {'status': 'applied', 'from_refund': 4, 'to_refund': 3,
+               'pending': 'pending', 'seats': ['A', 'B']},
+              {'status': resumed['outcome']['status'],
+               'from_refund': applied['from']['refund_seconds'],
+               'to_refund': applied['to']['refund_seconds'],
+               'pending': resumed['pending']['status'], 'seats': close['seats']},
+              {'from_start': 'extra:lost:1:EA', 'to_start': 'extra:lost:2:EB',
+               'from_claims': {'keep': 'active', 'mistake': 'withdrawn', 'overlap': 'active'}},
+              {'from_start': close['from_start'], 'to_start': close['to_start'],
+               'from_claims': close['from_claims']},
+              ['ruling/correction.py', 'extension/correction.py', 'review/publish.py'],
+              '甲撤指定认定后保四秒、乙新增后三秒；回包失答时查单待办，'
+              '查实后同次公布两席，原开讲实录按原号保留。')
+
+
 def demo():
     sample = json.loads(Path(__file__).with_name('sample.json').read_text(encoding='utf-8'))
     with TemporaryDirectory(prefix='debate-demo-') as directory:
@@ -105,6 +129,7 @@ def demo():
                       {'same_excerpt': excerpt == review, 'same_start': resumed['receipt'] == receipt},
                       ['review/publish.py', 'review/archive.py', 'extension/receipts.py'],
                       '按公布的 A、B 顺序及手算两秒核对，重开复领与首次取得的完整结果逐项比对。')
+    correction_demo()
 
 
 def main():

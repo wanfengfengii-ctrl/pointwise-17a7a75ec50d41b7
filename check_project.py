@@ -1,6 +1,13 @@
-"""Run this project's full unittest suite from the repository root."""
+"""Run this project's full unittest suite and the correction scenarios.
+
+The unittest discovery covers the complete original regression; the correction
+scenarios exercise the two-seat transfer end to end over loopback HTTP.
+Business assertion failures make the entry point exit non-zero.
+"""
 import sys
 import unittest
+
+import correction_scenario
 
 
 def main():
@@ -23,7 +30,19 @@ def main():
           f'expected_failures={len(result.expectedFailures)} '
           f'unexpected_successes={len(result.unexpectedSuccesses)} '
           f'result={"PASS" if successful else "FAIL"}')
-    return 0 if successful else 1
+    if not successful:
+        return 1
+    try:
+        correction_scenario.preflight()
+        correction_scenario.basic()
+        with correction_scenario.Harness() as site:
+            correction_scenario.held_delivery(site, '/internal/correction')
+            correction_scenario.lost_reply(site, '/internal/correction')
+    except AssertionError as exc:
+        print(f'CORRECTION FAIL {exc}', file=sys.stderr)
+        return 1
+    print('CORRECTION SUMMARY result=PASS')
+    return 0
 
 
 if __name__ == '__main__':

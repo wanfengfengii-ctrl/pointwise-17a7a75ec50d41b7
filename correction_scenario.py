@@ -187,11 +187,30 @@ def lost_reply(site, path):
     return {"pending": pending, "outcome": result, "review": excerpt}
 
 
+def demo():
+    """Show the two-seat change, a lost-reply lookup and the closing receipts."""
+    with Harness() as site:
+        held = held_delivery(site, "/internal/correction")
+        resumed = lost_reply(site, "/internal/correction")
+    review = resumed["review"]
+    a, b = review["rounds"]
+    return {
+        "two_seat": {"from": held["from"], "to": held["to"]},
+        "lost_reply": {"pending": resumed["pending"], "outcome": resumed["outcome"]},
+        "close": {"status": "published", "seats": [a["seat_id"], b["seat_id"]],
+                  "from_claims": claim_status(a["ruling"]),
+                  "to_claims": claim_status(b["ruling"]),
+                  "from_start": a["extras"][0]["receipt"]["receipt_id"],
+                  "to_start": b["extras"][0]["receipt"]["receipt_id"]},
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="Two-seat ruling correction scenarios")
     commands = parser.add_subparsers(dest="mode", required=True)
     commands.add_parser("preflight")
     commands.add_parser("basic")
+    commands.add_parser("demo")
     joined = commands.add_parser("interleavings")
     joined.add_argument("--hold-path", required=True)
     joined.add_argument("--commit-path", required=True)
@@ -200,6 +219,8 @@ def main():
         preflight()
     elif args.mode == "basic":
         basic()
+    elif args.mode == "demo":
+        print(json.dumps(demo(), ensure_ascii=False))
     else:
         with Harness() as site:
             held = held_delivery(site, args.hold_path)

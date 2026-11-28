@@ -32,6 +32,8 @@ POST 接收 JSON 对象，GET 使用同名查询参数。编号是非空字符�
 | 裁判 | GET `/ruling` | `round_id` | 正式认定状态、最近已查实退时和待查项 |
 | 裁判 | POST `/withdraw` | `round_id`、`claim_id`、`request_id` | 撤单结局及该次生效时的额度核账，或 `pending` |
 | 裁判 | GET `/withdraw` | `round_id`、`request_id` | 原撤单办理状态或已确定的结局 |
+| 裁判 | POST `/ruling_correction` | `request_id`、`from_round`、`from_claim`、`to_round`、`to_receipt`、`to_claim`、`start`、`end` | 两席勘正结局（`from`、`to` 各含正式退时与已用秒数），或 `pending` |
+| 裁判 | GET `/ruling_correction` | `request_id` | 原勘正待办或已确定的终局 |
 | 计时 | POST `/extra` | `round_id`、`request_id`、`action` 为 `prepare`、`start` 或 `advance`。前两种带 `seconds`，推进走时带 `second` | 原申请、`used_seconds`、`available_seconds`，实开后有 `receipt` 和 `progress` |
 | 计时 | GET `/extra_lookup` | `round_id`、`request_id` | 当前申请状态、最新余额、已有的首次开讲实录和走时 |
 | 计时 | POST `/close` | `meeting_id`、`request_id` | `published` 及固定摘录，或 `pending` 及待结段 |

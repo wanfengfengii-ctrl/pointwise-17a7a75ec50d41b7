@@ -36,7 +36,7 @@ def initialize_authority_store(conn):
         CREATE TABLE IF NOT EXISTS credit_changes (
             round_id TEXT NOT NULL REFERENCES ruling_evidence(round_id),
             revision INTEGER NOT NULL,
-            kind TEXT NOT NULL CHECK (kind IN ('claim', 'withdraw')),
+            kind TEXT NOT NULL CHECK (kind IN ('claim', 'withdraw', 'correction')),
             ref TEXT NOT NULL,
             refund_seconds INTEGER NOT NULL,
             outcome TEXT,
@@ -74,6 +74,12 @@ def _pending(conn, round_id):
                         (round_id,)).fetchone()
 
 
+def _pending_correction(conn, round_id):
+    return conn.execute('''SELECT request_id FROM corrections
+                           WHERE status = 'pending' AND (from_round = ? OR to_round = ?)
+                           ORDER BY rowid LIMIT 1''', (round_id, round_id)).fetchone()
+
+
 def _stage(conn, round_id, kind, ref, intervals):
     spans = conn.execute('SELECT spans FROM ruling_evidence WHERE round_id = ?', (round_id,)).fetchone()
     refund = calculate_refund_seconds(json.loads(spans['spans']), intervals)
@@ -95,7 +101,10 @@ def _existing_issue(conn, candidate):
         return None
     if (original.receipt_id, original.start, original.end) != (candidate.receipt_id, candidate.start, candidate.end):
         raise ApiError(409, 'claim_parameters_changed')
-    return _find_change(conn, candidate.round_id, 'claim', candidate.claim_id)
+    change = _find_change(conn, candidate.round_id, 'claim', candidate.claim_id)
+    if change is None:
+        raise ApiError(409, 'claim_id_used')
+    return change
 
 
 def _busy(round_id):
@@ -216,8 +225,12 @@ def read_ruling_state(conn, round_id):
             break
     pending = _pending(conn, round_id)
     claims = read_round_claims(conn, round_id)
+    correction = _pending_correction(conn, round_id)
     return {'round_id': round_id, 'receipt_id': evidence['receipt_id'] if evidence else None,
             'revision': decision['revision'] if decision else 0,
             'refund_seconds': decision['refund_seconds'] if decision else 0,
-            'decision': decision, 'pending': dict(pending) if pending else None,
+            'decision': decision,
+            'pending': dict(pending) if pending else (
+                {'kind': 'correction', 'ref': correction['request_id']}
+                if correction else None),
             'claims': [claim.reference() for claim in claims if claim.status in ('active', 'withdrawn')]}
