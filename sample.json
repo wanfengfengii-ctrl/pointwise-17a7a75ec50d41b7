@@ -1,0 +1,14 @@
+{
+  "meeting_id": "weekend",
+  "seats": [
+    {"seat_id": "A", "regular_seconds": 8},
+    {"seat_id": "B", "regular_seconds": 6}
+  ],
+  "events": [
+    [["on", 0], ["off", 3], ["on", 4], ["end", 8]],
+    [["on", 0], ["end", 6]]
+  ],
+  "claim": {"claim_id": "C1", "start": 2, "end": 5},
+  "extra": {"request_id": "E1", "seconds": 2},
+  "close_request_id": "final"
+}
